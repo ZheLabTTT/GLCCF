@@ -1,4 +1,4 @@
-# Data contracts: paper-v2
+# Data contracts
 
 No real datasets, production topology, or pretrained weights are included.
 
@@ -15,7 +15,7 @@ Required columns:
 - Full data is split chronologically 70/10/20. Each endpoint receives its causal 32-record metadata window. Earlier-partition metadata may appear in later windows, but future metadata and realized labels cannot.
 - Lambda uses inverse squared training RMS target scales, saved with the checkpoint. It remains fixed in validation/test and warm starts.
 
-## Optional legacy conversion
+## Optional trace conversion
 
 prepare_targets.py requires real_duration (seconds), real_cpu_mean and real_mem_mean plus three explicit reference capacities. CPU and memory fractions are converted to MIPS and MB using supplied reference capacities. Instruction length follows the inspected simulator workload rule:
 
@@ -64,4 +64,4 @@ The shared encoder produces nine per-node channels:
 8. predicted MI / (node CPU capacity * SLA seconds);
 9. active indicator.
 
-Projected utilization and source-to-node normalized hop distances are supplied separately to attention. No old divide-by-1000 normalization is applied.
+Projected utilization and source-to-node normalized hop distances are supplied separately to attention.
