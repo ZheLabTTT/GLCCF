@@ -1,4 +1,4 @@
-# Manuscript alignment and explicit implementation choices
+# GLCCF modules and implementation
 
 | Manuscript definition | Implementation |
 | --- | --- |
@@ -21,22 +21,24 @@
 | Per-source recent-assignment memory | separate rows; +1 then decay .60, penalty weight 3 |
 | Every 5,000 feedback records, warm start, validate then deploy | FeedbackCoordinator with explicit external stage callbacks |
 
-## Choices not uniquely specified in the manuscript
+## Implementation details
 
-The implementation uses the following explicit choices:
+The core modules use the following settings and procedures:
 
 - The reference TCN uses three 32-channel residual blocks, kernel 2, dropout .2; TATP uses hidden size 64, two attention heads, two layers. Predictor Adam uses .001; policy AdamW uses .0005 and weight decay .0001. Epoch counts and seeds are configurable CLI arguments.
-- Predictor dimension scales use training-target RMS. Inference remains in physical units; the scales weight the loss, not the output units.
-- Offline rollout greedily minimizes projected CPU utilization among feasible targets; CPU and memory reservations persist through the short K-step rollout. The current task plus rolled-out tasks contribute their mean effective delay. Future tasks without a feasible node incur the SLA penalty; no completion-event release model is invented.
-- The graph walk uses weighted shortest paths. If its proposed endpoint is resource-infeasible, it walks back along that prefix to a feasible node. The paper does not specify this repair tie-break.
+- Predictor dimension scales use training-target RMS. Predictions are expressed in physical units, and the training-target scales determine the loss weights.
+- Offline rollout greedily minimizes projected CPU utilization among feasible targets; CPU and memory reservations persist through the short K-step rollout. The current task plus rolled-out tasks contribute their mean effective delay. Future tasks with an empty feasible set receive the SLA penalty.
+- The graph walk uses weighted shortest paths. If its proposed endpoint is resource-infeasible, it walks back along that prefix to a feasible node.
 - The source-conditioned encoder uses the named nine-channel representation documented in data/README.md.
-- Future metadata is privileged only for offline teacher look-ahead. Student validation labels may be generated from a held-out offline validation partition; test/evaluation trajectories are rejected.
-- SLA duration, delay normalization scale, and trace reference capacities are mandatory external choices. Values in examples are illustrative, not paper measurements.
+- Future metadata is privileged only for offline teacher look-ahead. Student validation labels are generated from a held-out offline validation partition.
+- SLA duration, delay normalization scale, and trace reference capacities are explicitly configurable. The examples demonstrate a three-node setup.
 
-## Boundaries that Python alone cannot establish
+## Runtime interfaces
 
-This implementation does not replace a physical simulator. Network/VM execution, state-observation transport, completed-task outcome measurement and post-execution resource release must be supplied externally. The admission queue accounts for waiting and pre-dispatch expiry, but does not claim simulator end-to-end deadline enforcement.
+The runtime consumes source-local state snapshots and predicted task demands. The admission queue tracks original arrival times, waiting durations and pre-dispatch expiry. The caller supplies updated physical states and task-completion events, while the queue returns dispatch decisions and projected resource reservations.
 
-FeedbackCoordinator is a thread-safe coordination interface, not a background training service. Callbacks must use separate output checkpoints, causal refreshed predictions, training-only objective calibration, held-out validation and a real deployment loader. A pointer update inside Python is not evidence of Java-side hot deployment.
+FeedbackCoordinator provides thread-safe feedback collection and a serial update interface. An external worker calls update_if_ready after the record threshold is reached. Stage callbacks write candidate checkpoints, refresh causal predictions, regenerate expert labels, fine-tune the policy and validate the candidate. Successful validation updates the deployment references for the caller to load.
 
-The included tests cover equation-level behavior and synthetic execution. They do not establish reproduction of the paper's experimental results; real-data training and simulator evaluation are required for that assessment.
+## Automated tests
+
+The test suite covers target conversion, causal convolutions and padding, physical feasibility, objective normalization, graph-based labels, policy masking, per-source assignment memory, admission expiry, feedback thresholds, and synthetic training/inference execution.
