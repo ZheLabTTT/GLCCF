@@ -1,0 +1,4 @@
+<links>
+  <link left="0" right="1" delay="0.01" />
+  <link left="1" right="2" delay="0.02" />
+</links>

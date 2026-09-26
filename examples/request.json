@@ -1,0 +1,48 @@
+{
+  "time": 1,
+  "task": {
+    "id": "demo-1",
+    "source": 0,
+    "arrival_time": 0,
+    "prediction": {
+      "cpu_mips": 100,
+      "memory_mb": 100,
+      "instruction_length_mi": 200
+    }
+  },
+  "local_state": {
+    "nodes": [
+      {
+        "capacity_mips": 1000,
+        "capacity_mb": 1000,
+        "cpu_util": 0.2,
+        "memory_util": 0.1,
+        "active": true
+      },
+      {
+        "capacity_mips": 1000,
+        "capacity_mb": 1000,
+        "cpu_util": 0.2,
+        "memory_util": 0.1,
+        "active": true
+      },
+      {
+        "capacity_mips": 1000,
+        "capacity_mb": 1000,
+        "cpu_util": 0.2,
+        "memory_util": 0.1,
+        "active": true
+      }
+    ],
+    "delays_s": [
+      0,
+      0.01,
+      0.03
+    ],
+    "observed": [
+      true,
+      true,
+      true
+    ]
+  }
+}
